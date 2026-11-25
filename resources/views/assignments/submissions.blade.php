@@ -36,6 +36,9 @@
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             
             {{-- TODO 7b: Tambahkan tombol Export CSV yang mengarah ke route('assignments.export-csv', $assignment) --}}
+            <a href="{{ route('assignments.exportCsv', $assignment->id)}}" class="btn btn-danger btn-sm">">>
+                Export CSV
+            </a> 
 
             <a href="{{ route('assignments.edit', $assignment->id) }}" class="btn btn-secondary btn-sm">
                 Edit Tugas
@@ -51,6 +54,28 @@
 
 <!-- Statistik Pengumpulan & Nilai -->
 {{-- TODO 7a: Tampilkan kartu ringkasan Total Mahasiswa, Jumlah Mengumpulkan, dan Rata-rata Nilai --}}
+    @php
+        $totalMahasiswa = isset($students) ?$students->count() : $assignment->course->approvedStudents->count();
+        $sudahMengumpulkan = $submissions->count();
+        $rataRataNilai = $submissions->whereNotNull('nilai')->avg('nilai');
+    @endphp
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <p class="text-sm text-gray-500">Total Mahasiswa</p>
+        <p class="text-2xl font-bold text-gray-800 mt-1">{{ $totalMahasiswa }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <p class="text-sm text-gray-500">Sudah Mengumpulkan</p>
+        <p class="text-2xl font-bold text-green-600 mt-1">{{ $sudahMengumpulkan }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <p class="text-sm text-gray-500">Rata-rata Nilai</p>
+        <p class="text-2xl font-bold text-blue-600 mt-1">
+            {{ !is_null($rataRataNilai) ? round($rataRataNilai, 1) : '-' }}
+        </p>
+    </div>
+</div>
 
 <!-- Daftar Pengumpulan Mahasiswa -->
 <div class="card">
@@ -127,20 +152,42 @@
                                         <span style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">Tidak ada kiriman</span>
                                     @endif
                                 </td>
-                                <td>
-                                    @if($sub)
-                                        {{-- TODO 7c: Tambahkan form PATCH untuk input nilai (0-100) dan catatan_dosen pada setiap mahasiswa yang sudah mengumpulkan --}}
-                                        <span style="font-size: 0.8rem; color: var(--text-muted);">Form penilaian belum diimplementasikan</span>
-                                    @else
-                                        <span style="font-size: 0.8rem; color: var(--text-muted);">&mdash;</span>
-                                    @endif
-                                </td>
+                            <td>
+                @if($sub)
+                    {{-- TODO 7c: Tambahkan form PATCH untuk input nilai (0-100) dan catatan_dosen --}}
+                    <form action="{{ route('submissions.grade', $sub->id) }}" method="POST" class="flex items-center gap-2">
+                        @csrf
+                        @method('PATCH')
+
+                        <input type="number" name="nilai" min="0" max="100" required
+                            class="w-20 rounded-lg border-gray-300 text-sm focus:border-red-500 focus:ring-red-500"
+                            placeholder="0-100" value="{{ old('nilai', $sub->nilai) }}">
+
+                        <input type="text" name="catatan_dosen"
+                            class="w-44 rounded-lg border-gray-300 text-sm focus:border-red-500 focus:ring-red-500"
+                            placeholder="Catatan dosen..." value="{{ old('catatan_dosen', $sub->catatan_dosen) }}">
+
+                        <button type="submit"
+                                class="bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap">
+                            Simpan Nilai
+                        </button>
+                    </form>
+                @else
+                    <span class="text-xs text-gray-400 italic">Menunggu pengumpulan</span>
+                            @endif
+                        </td>
                             </tr>
                         @endforeach
+                        </tbody>
+
+                            <span class="text-xs text-gray-400 italic">Menunggu pengumpulan</span>
+                                @endif
+                        </td>
+                            </tr>
+                            </tr>
                     </tbody>
                 </table>
             </div>
-        @endif
+        </div>
     </div>
-</div>
-@endsection
+    @endsection

@@ -15,7 +15,6 @@ class RoleMiddleware
             $required = implode(', ', array_map('ucfirst', $roles));
             abort(403, "Akses ditolak. Halaman atau aksi ini hanya dapat diakses oleh peran: {$required}.");
         }
-
         return $next($request);
     }
 }
